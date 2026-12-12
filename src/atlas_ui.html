@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RE1MON ATLAS False Color</title>
+  <style>
+    :root {
+      --bg: #000;
+      --panel: #121a24;
+      --panel-2: #172230;
+      --line: #2b3c4d;
+      --text: #e8eef4;
+      --muted: #8da0b2;
+      --accent: #70d7cf;
+      --warm: #f0ad69;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      margin: 0;
+      min-width: 1080px;
+      color: var(--text);
+      background: #000;
+      font: 14px/1.45 "Aptos", "Segoe UI", system-ui, sans-serif;
+    }
+    button, input { font: inherit; }
+    button {
+      color: var(--text);
+      background: #000;
+      border: 0;
+      border-radius: 0;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    button:hover { color: #fff; }
+    #closeAppBtn { margin-left: 12px; padding: 2px 8px; color: var(--muted); font-size: 18px; line-height: 1; }
+    #closeAppBtn:hover { color: #fff; }
+    .app { display: flex; flex-direction: column; height: 100vh; min-height: 0; overflow: hidden; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 28px; border-bottom: 1px solid var(--line);
+      background: rgba(12, 17, 24, .82); backdrop-filter: blur(12px);
+    }
+    .brand { display: flex; gap: 13px; align-items: center; }
+    .mark { width: 30px; height: 30px; border: 2px solid var(--accent); border-radius: 50%; position: relative; }
+    .mark:after { content: ""; position: absolute; left: 6px; right: 6px; top: 13px; border-top: 2px solid var(--warm); }
+    h1 { font-size: 15px; letter-spacing: .13em; margin: 0; font-weight: 650; }
+    .eyebrow { color: var(--muted); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+    main { display: grid; grid-template-columns: 1fr; gap: 18px; padding: 18px 22px 0; min-height: 0; overflow: hidden; }
+    .workspace, .side { min-width: 0; }
+    .panel { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+    .viewer-panel { padding: 0; }
+    .viewer-head { position: relative; display: flex; justify-content: center; align-items: center; margin: 0 2px 12px; }
+    .viewer-head strong { font-size: 13px; font-weight: 400; text-transform: uppercase; letter-spacing: .08em; }
+    .viewer-head span { color: var(--muted); font-size: 12px; }
+    .viewer-controls { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; gap: 12px; }
+    .viewer-controls button { padding: 0; font-size: 12px; }
+    .viewer-controls button.active { box-shadow: inset 0 -2px 0 #fff; }
+    .viewer { 
+      position: relative; overflow: hidden; aspect-ratio: var(--image-aspect, 16 / 9); background: #05080b;
+      max-height: calc(100vh - 170px); margin-left: auto; margin-right: auto; border: 0; border-radius: 0; user-select: none; cursor: ew-resize;
+    }
+    .viewer canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+    #falseCanvas { clip-path: inset(0 0 0 50%); }
+    .divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #fff; box-shadow: 0 0 0 1px #000, 0 0 16px #000; pointer-events: none; }
+    .handle { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 30px; height: 52px; border-radius: 5px; background: #f2f5f6; color: #152431; display: grid; place-items: center; box-shadow: 0 3px 14px #0008; font-weight: 700; }
+    .label { position: absolute; top: 12px; padding: 0; background: transparent; border: 0; border-radius: 0; text-shadow: 0 1px 3px #000; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; pointer-events: none; }
+    .label.left { left: 12px; } .label.right { right: 12px; }
+    .spectrum-wrap { margin-top: 8px; }
+    .spectrum { position: relative; height: 22px; border-radius: 0; background: linear-gradient(90deg, #11002b 0%, #143fc4 18%, #00c8d0 35%, #31c56d 52%, #ffdc3f 72%, #ef5c29 87%, #fff 100%); border: 0; }
+    .spectrum-marker { position: absolute; top: -8px; bottom: -7px; left: 50%; width: 2px; background: #fff; box-shadow: 0 0 0 1px #000, 0 0 10px #fff; pointer-events: none; }
+    .spectrum-marker:after { content: ""; position: absolute; top: -5px; left: -4px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid #fff; }
+    .scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-top: 6px; }
+    .readout { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; color: var(--muted); font-size: 12px; }
+    .sample-readout { justify-content: center; }
+    .readout strong { color: var(--text); font-size: 13px; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 12px; align-items: end; padding: 14px 2px 0; }
+    label { color: var(--muted); font-size: 11px; display: grid; gap: 5px; }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+    .side { min-width: 0; }
+    h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 14px; }
+    .metric { display: flex; justify-content: space-between; padding: 9px 0; border-top: 1px solid #263746; }
+    .metric span { color: var(--muted); } .metric strong { font-weight: 600; }
+    .meter { height: 5px; background: #263746; border-radius: 10px; margin-top: 4px; overflow: hidden; }
+    .meter i { display: block; height: 100%; background: linear-gradient(90deg, #4c9fa7, var(--accent)); }
+    .insight { color: #d7e3eb; background: #0b151e; border-left: 3px solid var(--warm); padding: 11px 12px; border-radius: 3px; }
+    .insight small { color: var(--muted); display: block; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .1em; }
+    .note { color: var(--muted); font-size: 12px; margin: 0; }
+    .matches-strip { padding: 14px 0 16px; }
+    .strip-head { display: flex; justify-content: center; align-items: baseline; margin-bottom: 5px; }
+    .strip-head h2 { margin: 0; }
+    .strip-head span { color: var(--muted); font-size: 11px; }
+    .match-list { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 3px; }
+    .match { flex: 0 0 150px; display: grid; gap: 6px; align-items: start; padding: 0; background: transparent; border: 0; border-radius: 0; cursor: pointer; }
+    .match:hover .match-title { color: var(--accent); }
+    .match img { width: 150px; height: 84px; object-fit: cover; border-radius: 0; border: 0; }
+    .match-title { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .waveform-wrap { margin-top: 16px; padding-top: 14px; }
+    .waveform-wrap { display: none; }
+    .waveform-head { display:flex; justify-content:center; align-items:center; margin-bottom:8px; }
+    .waveform-head strong { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+    .waveform-modes { display:flex; gap:5px; }
+    .waveform-modes button { padding: 4px 8px; font-size: 11px; }
+    .waveform-modes button.active { color: #fff; background: #000; border-color: #fff; box-shadow: inset 0 -2px 0 #fff; }
+    .waveform-frame { position:relative; }
+    #waveformCanvas { display:block; width:100%; height:170px; background:#0a0a0a; border:0; border-radius:0; }
+    .waveform-cursor { position:absolute; top:0; bottom:0; left:50%; width:2px; background:#fff; box-shadow:0 0 0 1px #000, 0 0 10px #000; pointer-events:none; display:none; }
+    .waveform-cursor:after { content:""; position:absolute; top:-1px; left:-4px; border-left:5px solid transparent; border-right:5px solid transparent; border-top:6px solid #fff; }
+    .match-empty { color: var(--muted); font-size: 12px; }
+    .guide-tag { display: inline-block; color: #0c2024; background: var(--accent); border-radius: 12px; padding: 3px 8px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 10px; }
+    .guide-title { font-size: 14px; font-weight: 650; margin-bottom: 6px; }
+    .guide-copy { color: #d7e3eb; font-size: 12px; margin: 0 0 10px; }
+    .ratio-row { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-top: 1px solid #263746; font-size: 12px; }
+    .ratio-row span { color: var(--muted); } .ratio-row strong { color: var(--warm); }
+    .file-input { display: none; }
+    footer { display:flex; justify-content:center; gap:14px; padding: 4px 28px 10px; color: var(--muted); font-size: 11px; letter-spacing: .04em; text-align: center; }
+    footer a { color: var(--muted); text-decoration: none; } footer a:hover { color: var(--accent); }
+    @media (max-width: 1150px) { body { min-width: 0; } main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main>
+      <section class="workspace">
+        <div class="panel viewer-panel">
+          <div class="viewer-head" id="dragHandle"><strong id="imageName">FALSE COLOR VISUALIZER</strong><div class="viewer-controls"><button id="toggleFalseBtn">False color: ON</button><button id="swapBtn">Swap sides</button><button id="notanBtn">Notan</button><button id="scopesBtn">Enable Scopes</button><button id="closeAppBtn" title="Close">×</button></div></div>
+          <div class="viewer" id="viewer">
+            <canvas id="originalCanvas"></canvas><canvas id="falseCanvas"></canvas>
+            <div class="label left">Original</div><div class="label right">False color</div>
+            <div class="divider" id="divider"></div><div class="handle" id="handle">↔</div>
+          </div>
+          <div class="spectrum-wrap"><div class="spectrum"><div class="spectrum-marker" id="spectrumMarker"></div></div><div class="scale"><span>0 / BLACK</span><span>20</span><span>40</span><span>50 / GREY</span><span>70</span><span>90</span><span>100+ / CLIP</span></div></div>
+          <div class="readout sample-readout"><strong id="pixelReadout"></strong></div>
+          <div class="waveform-wrap"><div class="waveform-head"><div class="waveform-modes"><button class="active" data-wave="luma">Luma</button><button data-wave="rgb">RGB</button><button data-wave="parade">RGB Parade</button></div></div><div class="waveform-frame"><canvas id="waveformCanvas" width="1200" height="220"></canvas><div class="waveform-cursor" id="waveformCursor"></div></div></div>
+        </div>
+      </section>
+    </main>
+    <footer><span>Gerardo Justel</span><a href="https://www.instagram.com/re1mon/" target="_blank" rel="noreferrer">Instagram @re1mon</a><a href="https://x.com/GerardoJustel" target="_blank" rel="noreferrer">X @GerardoJustel</a></footer>
+  </div>
+  <script>
+    const original = document.getElementById('originalCanvas');
+    const falseCanvas = document.getElementById('falseCanvas');
+    const viewer = document.getElementById('viewer');
+    const divider = document.getElementById('divider');
+    const handle = document.getElementById('handle');
+    const marker = document.getElementById('spectrumMarker');
+    const waveformCursor = document.getElementById('waveformCursor');
+    const waveform = document.getElementById('waveformCanvas');
+    const wctx = waveform.getContext('2d');
+    const ctx = original.getContext('2d', { willReadFrequently: true });
+    const fctx = falseCanvas.getContext('2d');
+    let image = new Image(); let imageData; let falseColorData; let notanData; let drag = false; let split = 50; let swapped = false; let falseColorOn = true; let notanOn = false; let currentSignature = null; let referenceStatsPromise = null;
+    const REFERENCE_BANK = [
+      {name:'Sicario / dusk silhouette', src:'assets/references/Sicario.2015_0162.png'},
+      {name:'Blade Runner 2049 / blue night', src:'assets/references/Blade_Runner_2049_0123.png'},
+      {name:'1917 / overcast exterior', src:'assets/references/1917.2019_0076.png'},
+      {name:'Blade Runner 2049 / warm interior', src:'assets/references/Blade_Runner_2049_0029.png'}
+    ];
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const FALSE_COLOR_STOPS = [[0,[17,0,43]],[.16,[20,63,196]],[.34,[0,200,208]],[.52,[49,197,109]],[.72,[255,220,63]],[.87,[239,92,41]],[1,[255,255,255]]];
+    function writeFalseColor(v,target,index) {
+      const stops = FALSE_COLOR_STOPS;
+      v = clamp(v / 100, 0, 1); let a = stops[0], b = stops[stops.length-1];
+      for (let i=0;i<stops.length-1;i++) if (v >= stops[i][0] && v <= stops[i+1][0]) { a=stops[i]; b=stops[i+1]; break; }
+      const t=(v-a[0])/(b[0]-a[0]||1); target[index]=Math.round(a[1][0]+(b[1][0]-a[1][0])*t); target[index+1]=Math.round(a[1][1]+(b[1][1]-a[1][1])*t); target[index+2]=Math.round(a[1][2]+(b[1][2]-a[1][2])*t);
+    }
+    const FALSE_LUT=new Uint8Array(256*3); for(let n=0;n<256;n++) writeFalseColor((n/255*100-3)/97*100,FALSE_LUT,n*3);
+    function calculateNotanThreshold(data,w,h){ const samples=[]; let min=255,max=0; for(let y=0;y<h;y+=4) for(let x=0;x<w;x+=4){const i=(y*w+x)*4;const v=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];samples.push(v);if(v<min)min=v;if(v>max)max=v;} let c1=min,c2=max; for(let n=0;n<12;n++){let s1=0,s2=0,n1=0,n2=0; for(const v of samples){if(Math.abs(v-c1)<=Math.abs(v-c2)){s1+=v;n1++;}else{s2+=v;n2++;}} c1=n1?s1/n1:c1;c2=n2?s2/n2:c2;} return (c1+c2)/2; }
+    function fitViewer(w,h){ const maxW=Math.max(240,viewer.parentElement.clientWidth); const maxH=Math.max(180,window.innerHeight-170); const scale=Math.min(maxW/w,maxH/h); const vw=Math.max(1,Math.floor(w*scale)),vh=Math.max(1,Math.floor(h*scale)); viewer.style.width=vw+'px'; viewer.style.height=vh+'px'; viewer.style.aspectRatio='auto'; const spectrum=document.querySelector('.spectrum-wrap'); spectrum.style.width=vw+'px'; spectrum.style.margin='8px auto 0'; }
+    function render() {
+      if (!image.complete || !image.naturalWidth) return;
+      const scale=1; const w=image.naturalWidth, h=image.naturalHeight;
+      [original,falseCanvas].forEach(c=>{c.width=w;c.height=h}); viewer.style.setProperty('--image-aspect',`${w} / ${h}`); fitViewer(w,h);
+      ctx.drawImage(image,0,0,w,h); imageData=ctx.getImageData(0,0,w,h); const out=fctx.createImageData(w,h); notanData=fctx.createImageData(w,h); const notanThreshold=calculateNotanThreshold(imageData.data,w,h)/255*100;
+      const floor=3, ceiling=100, intensity=1;
+      let shadows=0, mids=0, highs=0, sum=0;
+      for(let i=0;i<imageData.data.length;i+=4){ const r=imageData.data[i],g=imageData.data[i+1],b=imageData.data[i+2]; const y=(.2126*r+.7152*g+.0722*b)/255*100; sum+=y;
+        if(y<20) shadows++; else if(y<75) mids++; else highs++; const lutIndex=Math.max(0,Math.min(255,Math.round((y-floor)/(ceiling-floor)*255)))*3; out.data[i]=r*(1-intensity)+FALSE_LUT[lutIndex]*intensity; out.data[i+1]=g*(1-intensity)+FALSE_LUT[lutIndex+1]*intensity; out.data[i+2]=b*(1-intensity)+FALSE_LUT[lutIndex+2]*intensity; out.data[i+3]=255; const v=y>=notanThreshold?255:0; notanData.data[i]=v;notanData.data[i+1]=v;notanData.data[i+2]=v;notanData.data[i+3]=255; }
+      waveformCache={}; falseColorData=out; fctx.putImageData(out,0,0); updateStats(shadows,mids,highs,sum/(imageData.data.length/4)); drawWaveform(); updateSplit();
+    }
+    function updateSplit(){ const p=split; divider.style.left=p+'%'; handle.style.left=p+'%'; falseCanvas.style.clipPath=notanOn?'none':(swapped?`inset(0 ${100-p}% 0 0)`:`inset(0 0 0 ${p}%)`); falseCanvas.style.display=(falseColorOn||notanOn)?'block':'none'; if(notanOn&&notanData)fctx.putImageData(notanData,0,0); else if(falseColorData)fctx.putImageData(falseColorData,0,0); divider.style.display=(falseColorOn&&!notanOn)?'block':'none'; handle.style.display=(falseColorOn&&!notanOn)?'grid':'none'; document.querySelector('.label.left').textContent=notanOn?'Notan':(swapped?'False color':'Original'); document.querySelector('.label.right').textContent=swapped?'Original':'False color'; document.querySelector('.label.right').style.display=(falseColorOn&&!notanOn)?'block':'none'; document.getElementById('toggleFalseBtn').textContent=`False color: ${falseColorOn?'ON':'OFF'}`; document.getElementById('notanBtn').classList.toggle('active',notanOn); }
+    function updateStats(shadows,mids,highs,avg){ const total=shadows+mids+highs, s=Math.round(shadows/total*100),m=Math.round(mids/total*100),h=Math.round(highs/total*100); currentSignature={s,m,h,avg}; }
+    async function measureReference(ref){ return new Promise(resolve=>{ const im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'), x=c.getContext('2d',{willReadFrequently:true}); const scale=Math.min(1,420/im.naturalWidth); c.width=Math.max(1,Math.round(im.naturalWidth*scale)); c.height=Math.max(1,Math.round(im.naturalHeight*scale)); x.drawImage(im,0,0,c.width,c.height); const d=x.getImageData(0,0,c.width,c.height).data; let s=0,m=0,h=0,sum=0; for(let i=0;i<d.length;i+=4){const y=(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2])/255*100;sum+=y;if(y<20)s++;else if(y<75)m++;else h++;} const t=s+m+h; resolve({...ref,s:Math.round(s/t*100),m:Math.round(m/t*100),h:Math.round(h/t*100),avg:sum/t});}; im.onerror=()=>resolve(null); im.src=ref.src; }); }
+    async function updateMatches(){ if(!currentSignature)return; if(!referenceStatsPromise)referenceStatsPromise=Promise.all(REFERENCE_BANK.map(measureReference)); const refs=(await referenceStatsPromise).filter(Boolean); const ranked=refs.map(r=>{const delta=Math.abs(r.s-currentSignature.s)*.45+Math.abs(r.m-currentSignature.m)*.3+Math.abs(r.h-currentSignature.h)*.2+Math.min(20,Math.abs(r.avg-currentSignature.avg))*.05; return {...r,score:Math.max(0,Math.round(100-delta))};}).sort((a,b)=>b.score-a.score).slice(0,4); document.getElementById('matches').innerHTML=ranked.map(r=>`<div class="match" data-src="${r.src}" data-name="${r.name}" tabindex="0" role="button" title="Open ${r.name}"><img src="${r.src}" alt=""><div class="match-title">${r.name}</div></div>`).join(''); document.querySelectorAll('.match').forEach(card=>{const open=()=>{image.src=card.dataset.src;split=50;swapped=false;falseColorOn=true;document.getElementById('pixelReadout').textContent='';updateSplit()};card.addEventListener('click',open);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});}); }
+    let waveformMode='luma'; let waveformCache={};
+    function drawWaveform(){
+      if(!imageData)return;
+      const W=waveform.width,H=waveform.height,cacheKey=waveformMode;
+      wctx.fillStyle='#0a0a0a';wctx.fillRect(0,0,W,H);wctx.strokeStyle='#3a3a3a';wctx.lineWidth=1;
+      [0,.25,.5,.75,1].forEach(v=>{const y=Math.round(H-v*H)+.5;wctx.beginPath();wctx.moveTo(0,y);wctx.lineTo(W,y);wctx.stroke();});
+      wctx.fillStyle='#bfbfbf';wctx.font='12px Aptos, Segoe UI, sans-serif';wctx.fillText('100',8,14);wctx.fillText('50',8,H/2+4);wctx.fillText('0',8,H-6);
+      if(waveformCache[cacheKey]){wctx.putImageData(waveformCache[cacheKey],0,0);return;}
+      const plot=wctx.createImageData(W,H), data=imageData.data, sourceWidth=imageData.width, sourceHeight=imageData.height;
+      const rowStep=Math.max(1,sourceHeight/256), parade=waveformMode==='parade', channelWidth=parade?W/3:W, intensity=.22;
+      const addPixel=(px,py,r,g,b)=>{if(px<0||px>=W||py<0||py>=H)return;const n=(py*W+px)*4;plot.data[n]=Math.min(255,plot.data[n]+r*intensity);plot.data[n+1]=Math.min(255,plot.data[n+1]+g*intensity);plot.data[n+2]=Math.min(255,plot.data[n+2]+b*intensity);plot.data[n+3]=255;};
+      for(let x=0;x<W;x++){
+        const sourceX=Math.min(sourceWidth-1,Math.floor(x/W*sourceWidth)), base=(parade?Math.floor(x/3):x);
+        for(let sy=0;sy<sourceHeight;sy+=rowStep){
+          const y=Math.min(sourceHeight-1,Math.floor(sy)),i=(y*sourceWidth+sourceX)*4,r=data[i],g=data[i+1],b=data[i+2];
+          if(waveformMode==='luma'){const py=H-1-Math.round(((.2126*r+.7152*g+.0722*b)/255)*(H-2));addPixel(x,py,240,240,240);addPixel(x,py+1,240,240,240);}
+          else {const values=[r,g,b];for(let ch=0;ch<3;ch++){const px=parade?Math.min(W-1,Math.floor(base+ch*channelWidth)):x,py=H-1-Math.round((values[ch]/255)*(H-2)),color=ch===0?[255,98,98]:ch===1?[112,224,138]:[106,168,255];addPixel(px,py,color[0],color[1],color[2]);addPixel(px,py+1,color[0],color[1],color[2]);}}
+        }
+      }
+      waveformCache[cacheKey]=plot;wctx.putImageData(plot,0,0);
+    }
+    function rgbToHsl(r,g,b){ r/=255; g/=255; b/=255; const max=Math.max(r,g,b),min=Math.min(r,g,b),l=(max+min)/2; let h=0,s=0; if(max!==min){ const d=max-min; s=l>.5?d/(2-max-min):d/(max+min); switch(max){case r:h=(g-b)/d+(g<b?6:0);break;case g:h=(b-r)/d+2;break;default:h=(r-g)/d+4;} h/=6; } return {h:Math.round(h*360),s:Math.round(s*100),l:Math.round(l*100)}; }
+    function sample(e){ if(!imageData)return; const r=viewer.getBoundingClientRect(); const xPercent=clamp((e.clientX-r.left)/r.width*100,0,100); waveformCursor.style.left=xPercent+'%'; waveformCursor.style.display='block'; const x=clamp(Math.floor(xPercent/100*original.width),0,original.width-1),y=clamp(Math.floor((e.clientY-r.top)/r.height*original.height),0,original.height-1),i=(y*original.width+x)*4; const R=imageData.data[i],G=imageData.data[i+1],B=imageData.data[i+2], ire=Math.round((.2126*R+.7152*G+.0722*B)/255*100),hsl=rgbToHsl(R,G,B); marker.style.left=clamp(ire,0,100)+'%'; document.getElementById('pixelReadout').textContent=`${ire} IRE  ·  HSL ${hsl.h}°, ${hsl.s}%, ${hsl.l}%  ·  ${ire<20?'Shadow':ire<75?'Midtone':ire<95?'Highlight':'Clipping'}`; }
+    function setSplit(e){ const r=viewer.getBoundingClientRect(); split=clamp((e.clientX-r.left)/r.width*100,0,100); updateSplit(); }
+    viewer.addEventListener('pointerdown',e=>{drag=true;viewer.setPointerCapture(e.pointerId);setSplit(e)}); viewer.addEventListener('pointermove',e=>{sample(e);if(drag)setSplit(e)}); viewer.addEventListener('pointerup',()=>drag=false); viewer.addEventListener('pointerleave',()=>{drag=false;waveformCursor.style.display='none'});
+    document.querySelectorAll('[data-wave]').forEach(button=>button.addEventListener('click',()=>{waveformMode=button.dataset.wave;document.querySelectorAll('[data-wave]').forEach(b=>b.classList.toggle('active',b===button));drawWaveform()})); document.getElementById('toggleFalseBtn').onclick=()=>{falseColorOn=!falseColorOn;notanOn=false;updateSplit()}; document.getElementById('swapBtn').onclick=()=>{swapped=!swapped;updateSplit()}; document.getElementById('notanBtn').onclick=()=>{notanOn=!notanOn;if(notanOn)falseColorOn=true;updateSplit()};
+    window.loadAnalysisImage=(src,name)=>{imageData=null;falseColorData=null;notanData=null;waveformCache={};ctx.clearRect(0,0,original.width,original.height);fctx.clearRect(0,0,falseCanvas.width,falseCanvas.height);wctx.clearRect(0,0,waveform.width,waveform.height);document.getElementById('imageName').textContent='LOADING '+(name||'IMAGE');document.getElementById('pixelReadout').textContent='';falseCanvas.style.display='none';divider.style.display='none';handle.style.display='none';image.src=src;split=50;swapped=false;falseColorOn=true;updateSplit()};
+    image.onload=()=>{document.getElementById('imageName').textContent='FALSE COLOR VISUALIZER';render()};
+    window.setLiveFrame=(src)=>{ imageData=null; falseColorData=null; notanData=null; image.src=src; };
+    window.addEventListener('resize',()=>{if(image.naturalWidth)fitViewer(image.naturalWidth,image.naturalHeight)});
+    window.addEventListener('pywebviewready',()=>{
+      const handle=document.getElementById('dragHandle'); let dragging=false; let lastX=0; let lastY=0;
+      handle.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;dragging=true;lastX=e.screenX;lastY=e.screenY;handle.setPointerCapture(e.pointerId);window.pywebview.api.begin_drag();});
+      handle.addEventListener('pointermove',e=>{if(!dragging)return;window.pywebview.api.drag_window(e.screenX-lastX,e.screenY-lastY);lastX=e.screenX;lastY=e.screenY;});
+      handle.addEventListener('pointerup',()=>{dragging=false;});
+      document.getElementById('closeAppBtn').addEventListener('click',()=>window.pywebview.api.close());
+      document.getElementById('scopesBtn').addEventListener('click',()=>window.pywebview.api.open_scopes());
+      document.addEventListener('keydown',e=>{if(e.key==='Escape')window.pywebview.api.close();});
+    });
+    updateSplit();
+  </script>
+</body>
+</html>

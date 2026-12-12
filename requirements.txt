@@ -1,0 +1,3 @@
+Pillow>=9.5,<12
+mss>=9,<11
+pywebview>=5,<6

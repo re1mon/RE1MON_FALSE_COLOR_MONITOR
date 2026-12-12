@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+build/*
+!build/build_atlas_portable.ps1
+*.spec
+dist/
+.venv/
+*.zip
+.idea/
+.vscode/

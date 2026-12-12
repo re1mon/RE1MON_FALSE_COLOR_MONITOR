@@ -1,0 +1,7 @@
+RE1MON ATLAS False Color Monitor uses these third-party packages:
+
+- Pillow - HPND License
+- mss - MIT License
+- pywebview - BSD 3-Clause License
+
+Each package remains subject to its own license terms.
