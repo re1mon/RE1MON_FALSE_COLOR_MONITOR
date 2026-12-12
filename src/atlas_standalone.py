@@ -67,7 +67,9 @@ class DesktopAPI:
 
     def drag_window(self, dx, dy):
         if _main_window is not None:
-            _main_window.move(self.start_x + int(dx), self.start_y + int(dy))
+            self.start_x += int(dx)
+            self.start_y += int(dy)
+            _main_window.move(self.start_x, self.start_y)
 
 
 class ScopeAPI:
